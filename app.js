@@ -174,6 +174,7 @@
   }
 
   function render(g) {
+    hideVideo(); // stop any video from the previous card
     const con = CONSOLES[g.console];
     const vid = youtubeId(g.video);
     const pct = (g.rating / 10) * 100;
@@ -233,24 +234,108 @@
     preloadNext();
   }
 
-  // Gameplay video, played inside the screenshot area. Swiping to another game removes it
-  // (and so stops it), because the whole card is re-rendered.
-  function showVideo(g, vid) {
+  // ---------- gameplay video ----------
+  // Played inside the screenshot area through YouTube's IFrame API with YouTube's own controls
+  // turned off. A tap layer on top gives our own minimal controls (tap = pause/play, sound
+  // button) and lets swipes work over the video. Nothing loads until Video is tapped, and the
+  // player stays hidden behind the screenshot until the video is actually playing.
+  let player = null;
+  let videoToken = 0;
+  let lastSwipeAt = 0; // a swipe ends with a click on the tap layer; ignore that click
+
+  let ytApi = null;
+  function loadYouTubeApi() {
+    ytApi ??= new Promise((resolve, reject) => {
+      if (window.YT?.Player) return resolve(window.YT);
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { prev?.(); resolve(window.YT); };
+      const s = document.createElement("script");
+      s.src = "https://www.youtube.com/iframe_api";
+      s.onerror = () => { ytApi = null; reject(new Error("YouTube player failed to load")); };
+      document.head.appendChild(s);
+    });
+    return ytApi;
+  }
+
+  const ICON_SOUND_OFF = '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
+  const ICON_SOUND_ON = '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+
+  async function showVideo(g, vid) {
     const shot = els.card.querySelector(".shot");
     hideVideo();
-    const f = document.createElement("iframe");
-    f.src = `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&playsinline=1&rel=0`;
-    f.title = `${g.title} gameplay video`;
-    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-    f.allowFullscreen = true;
-    f.referrerPolicy = "strict-origin-when-cross-origin";
-    shot.appendChild(f);
-    shot.classList.add("video-on");
+    const token = ++videoToken;
+    shot.classList.add("video-on", "video-loading");
+    shot.insertAdjacentHTML("beforeend", `
+      <div class="yt-host"><div></div></div>
+      <div class="video-tap" role="button" aria-label="Pause or play the video">
+        <span class="vt-status">LOADING VIDEO…</span>
+        <span class="vt-big" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></span>
+        <button type="button" class="vt-sound" aria-label="Turn sound on">${ICON_SOUND_OFF}<span>Tap for sound</span></button>
+      </div>`);
+    const tap = shot.querySelector(".video-tap");
+    const sound = tap.querySelector(".vt-sound");
+    const status = tap.querySelector(".vt-status");
+    let muted = true; // every video starts muted (see onReady)
+    const reveal = () => shot.classList.remove("video-loading");
+    const fail = () => {
+      reveal();
+      shot.classList.add("video-failed");
+      status.innerHTML = `This video can't play here.<br><a href="https://www.youtube.com/watch?v=${vid}" target="_blank" rel="noopener">Watch on YouTube</a>`;
+    };
+
+    let YT;
+    try { YT = await loadYouTubeApi(); } catch (_) { if (token === videoToken) fail(); return; }
+    if (token !== videoToken || !shot.isConnected) return; // swiped away while loading
+
+    player = new YT.Player(shot.querySelector(".yt-host > div"), {
+      host: "https://www.youtube-nocookie.com",
+      videoId: vid,
+      width: "100%", height: "100%",
+      playerVars: { autoplay: 1, mute: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, playsinline: 1, rel: 0 },
+      events: {
+        // Phones only auto-start embedded videos when muted, so start muted and offer sound.
+        onReady: (e) => { e.target.mute(); e.target.playVideo(); },
+        onStateChange: (e) => {
+          if (token !== videoToken) return;
+          // YouTube shows its title bar for the first few seconds of playback; stay behind the
+          // screenshot until it has faded, so the video appears clean.
+          if (e.data === YT.PlayerState.PLAYING && shot.classList.contains("video-loading")) setTimeout(() => { if (token === videoToken) reveal(); }, 3000);
+          shot.classList.toggle("video-paused", e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED);
+        },
+        onError: () => { if (token === videoToken) fail(); },
+      },
+    });
+    shot.querySelector(".yt-host iframe")?.setAttribute("title", `${g.title} gameplay video`);
+    // If it hasn't started after a while (slow network, autoplay blocked), show it anyway;
+    // tapping then starts it.
+    setTimeout(() => { if (token === videoToken) reveal(); }, 8000);
+
+    tap.addEventListener("click", (e) => {
+      if (!player?.getPlayerState || e.target.closest("a")) return;
+      if (e.target.closest(".vt-sound")) {
+        // Track it ourselves: YouTube reports the new mute state only after a short delay.
+        muted = !muted;
+        if (muted) player.mute(); else { player.unMute(); player.setVolume(80); }
+        sound.innerHTML = muted ? `${ICON_SOUND_OFF}<span>Tap for sound</span>` : ICON_SOUND_ON;
+        sound.setAttribute("aria-label", muted ? "Turn sound on" : "Turn sound off");
+        sound.classList.toggle("on", !muted);
+        return;
+      }
+      if (Date.now() - lastSwipeAt < 400) return;
+      const st = player.getPlayerState();
+      if (st === YT.PlayerState.PLAYING || st === YT.PlayerState.BUFFERING) player.pauseVideo();
+      else player.playVideo();
+    });
   }
+
   function hideVideo() {
+    videoToken++;
+    try { player?.destroy(); } catch (_) {}
+    player = null;
     const shot = els.card.querySelector(".shot");
-    shot.querySelector("iframe")?.remove();
-    shot.classList.remove("video-on");
+    if (!shot) return;
+    shot.querySelectorAll(".yt-host, .video-tap").forEach((el) => el.remove());
+    shot.classList.remove("video-on", "video-loading", "video-paused", "video-failed");
   }
 
   function loadShot(g, type) {
@@ -365,6 +450,7 @@
       card.classList.remove("dragging");
       card.querySelectorAll(".stamp").forEach((s) => (s.style.opacity = 0));
       if (!horizontal) return;
+      lastSwipeAt = Date.now();
       const threshold = Math.min(110, card.offsetWidth * 0.25);
       // Right = new game, left = previous game. The card flies the way you threw it.
       const went = Math.abs(dx) > threshold && (dx > 0 ? (showNext("right"), true) : showPrev("left"));

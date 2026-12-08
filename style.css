@@ -173,15 +173,48 @@ kbd {
 }
 .shot-tabs button[aria-pressed="true"] { background: #fff; color: #111; }
 /* in-card gameplay video */
-.shot iframe {
-  position: absolute; inset: 0; z-index: 2;
-  width: 100%; height: 100%; border: 0; background: #000;
+/* The player fills the box above a strip that holds the tabs. The box is 4:3 and videos are
+   16:9, so the shorter player still shows the video at full width. */
+.yt-host, .video-tap { position: absolute; inset: 0 0 46px 0; }
+.yt-host { z-index: 2; background: #000; transition: opacity .35s; }
+.yt-host iframe { display: block; width: 100%; height: 100%; border: 0; }
+.shot.video-on::after, .shot.video-on .console-tag { display: none; }   /* no scanlines/badge over video */
+.shot.video-on:not(.video-loading) img,
+.shot.video-on:not(.video-loading) .shot-placeholder { visibility: hidden; }
+/* While loading, the screenshot stays visible and the player is invisible underneath. */
+.shot.video-loading .yt-host { opacity: 0; }
+
+/* Our tap layer. It leaves YouTube's logo corner (bottom right) uncovered so that link works. */
+.video-tap {
+  z-index: 3; cursor: pointer;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 44px), calc(100% - 120px) calc(100% - 44px), calc(100% - 120px) 100%, 0 100%);
 }
-.shot.video-on::after, .shot.video-on .console-tag { display: none; } /* no scanlines/badge over the player */
-/* Tabs sit in a strip under the player, clear of YouTube's own controls. The box is 4:3 and
-   videos are 16:9, so the shorter player still shows the video at full width. */
-.shot.video-on iframe { height: auto; bottom: 46px; }
-.shot.video-on img, .shot.video-on .shot-placeholder { visibility: hidden; }
+.vt-status {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  padding: 8px 12px; border-radius: 8px; background: #000c; color: #fff;
+  font-family: var(--pixel); font-size: 9px; line-height: 1.8; text-align: center; white-space: nowrap;
+  display: none;
+}
+.vt-status a { color: var(--accent-2); }
+.shot.video-loading .vt-status, .shot.video-failed .vt-status { display: block; }
+.shot.video-failed .vt-big, .shot.video-failed .vt-sound { display: none; }
+.vt-big {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 64px; height: 64px; border-radius: 50%;
+  display: none; place-items: center;
+  background: #000a; color: #fff; pointer-events: none;
+}
+.vt-big svg { width: 30px; height: 30px; fill: currentColor; stroke: none; margin-left: 4px; }
+.shot.video-paused .vt-big { display: grid; }
+.vt-sound {
+  position: absolute; left: 10px; top: 10px;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border: 0; border-radius: 999px;
+  background: #000b; color: #fff; font-size: 12px; font-weight: 600;
+}
+.vt-sound svg { width: 16px; height: 16px; }
+.vt-sound.on { padding: 6px; }
+.shot.video-loading .vt-sound { display: none; }
 .console-tag {
   position: absolute; right: 10px; top: 10px; z-index: 3;
   padding: 5px 9px; border-radius: 6px;

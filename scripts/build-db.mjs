@@ -11,7 +11,7 @@
 //
 // Options:
 //   --consoles snes,md     only these consoles (default: all in games.js)
-//   --min-score 74         minimum *weighted* score, 0-100 (default 74). See weighted() below.
+//   --min-score 72         minimum *weighted* score, 0-100 (default 72). See weighted() below.
 //   --prior 10             how many "average" votes each game is padded with (default 10).
 //                          Higher = harsher on games with few ratings.
 //   --min-votes 3          ignore games with fewer IGDB ratings than this (default 3)
@@ -41,7 +41,7 @@ const opt = (name, def) => {
   const i = argv.indexOf(`--${name}`);
   return i >= 0 && argv[i + 1] ? argv[i + 1] : def;
 };
-const MIN_SCORE = Number(opt("min-score", 74));
+const MIN_SCORE = Number(opt("min-score", 72));
 const PRIOR = Number(opt("prior", 10));
 const MIN_VOTES = Number(opt("min-votes", 3));
 const FLOOR = Number(opt("floor", 12));

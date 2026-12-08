@@ -37,7 +37,7 @@ hard vote cutoff that would wipe out smaller consoles. The card still shows IGDB
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--min-score N` | 74 | Minimum weighted score (0–100) |
+| `--min-score N` | 72 | Minimum weighted score (0–100) |
 | `--prior N` | 10 | Imaginary average votes per game; higher is harsher on little-known games |
 | `--min-votes N` | 3 | Ignore games with fewer IGDB ratings than this |
 | `--floor N` | 12 | Keep at least the best N per console (if above average), so the Atari 2600 etc. aren't wiped out |
@@ -46,7 +46,7 @@ hard vote cutoff that would wipe out smaller consoles. The card still shows IGDB
 | `--refresh` | | Re-download instead of using `.cache/` |
 | `--offline` | | Use only `.cache/` |
 
-Rough sizes: `--min-score 70` ≈ 1,100 games, `74` ≈ 620, `76` ≈ 430, `78` ≈ 300.
+Rough sizes: `--min-score 70` ≈ 1,100 games, `72` ≈ 850 (default), `74` ≈ 620, `76` ≈ 430, `78` ≈ 300.
 
 Downloads are cached in `.cache/`, so you can re-run with different thresholds instantly:
 

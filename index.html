@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14101f">
+  <title>RetroSwipe</title>
+  <meta name="description" content="Can't pick a retro game? Swipe for a random one, filtered by console, year, genre and rating.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="logo">RETRO<span>SWIPE</span></h1>
+    <button class="filter-btn" id="openFilters" aria-haspopup="dialog" aria-controls="filters">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M6 12h12M10 19h4" /></svg>
+      <span>Filters</span>
+      <span class="badge" id="filterBadge" hidden>0</span>
+    </button>
+  </header>
+
+  <main class="stage">
+    <p class="pool-count" id="poolCount"></p>
+
+    <div class="card-wrap" id="cardWrap">
+      <article class="card" id="card" aria-live="polite"></article>
+      <div class="empty" id="empty" hidden>
+        <p class="empty-title">GAME OVER</p>
+        <p>No games match these filters.</p>
+        <button class="btn" id="emptyReset">Reset filters</button>
+      </div>
+    </div>
+
+    <nav class="controls" aria-label="Game navigation">
+      <button class="ctrl ctrl-small" id="prevBtn" aria-label="Previous game" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      </button>
+      <button class="ctrl ctrl-main" id="nextBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.3" class="pip"/><circle cx="15" cy="15" r="1.3" class="pip"/><circle cx="15" cy="9" r="1.3" class="pip"/><circle cx="9" cy="15" r="1.3" class="pip"/></svg>
+        <span>Random game</span>
+      </button>
+      <button class="ctrl ctrl-small" id="shareBtn" aria-label="Copy link to this game">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>
+      </button>
+    </nav>
+    <p class="hint">Swipe the card or press <kbd>←</kbd> <kbd>→</kbd> for another game</p>
+    <p class="credits" id="credits"></p>
+  </main>
+
+  <!-- Filters drawer -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="filters" role="dialog" aria-modal="true" aria-labelledby="filtersTitle" hidden>
+    <div class="drawer-head">
+      <h2 id="filtersTitle">Filters</h2>
+      <button class="icon-btn" id="closeFilters" aria-label="Close filters">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <section class="fgroup">
+        <div class="fgroup-head">
+          <h3>Console</h3>
+          <button class="link-btn" data-toggle-all="consoles">All</button>
+        </div>
+        <div class="chips" id="consoleChips"></div>
+      </section>
+
+      <section class="fgroup">
+        <div class="fgroup-head">
+          <h3>Genre</h3>
+          <button class="link-btn" data-toggle-all="genres">All</button>
+        </div>
+        <div class="chips" id="genreChips"></div>
+      </section>
+
+      <section class="fgroup">
+        <div class="fgroup-head">
+          <h3>Years</h3>
+          <output class="range-out" id="yearOut"></output>
+        </div>
+        <div class="dual-range" id="yearRange">
+          <div class="dual-track"><div class="dual-fill" id="yearFill"></div></div>
+          <input type="range" id="yearMin" aria-label="Earliest year">
+          <input type="range" id="yearMax" aria-label="Latest year">
+        </div>
+      </section>
+
+      <section class="fgroup">
+        <div class="fgroup-head">
+          <h3>Minimum rating</h3>
+          <output class="range-out" id="ratingOut"></output>
+        </div>
+        <input type="range" class="single-range" id="minRating" min="0" max="9.5" step="0.5" aria-label="Minimum rating">
+      </section>
+    </div>
+
+    <div class="drawer-foot">
+      <button class="btn btn-ghost" id="resetFilters">Reset</button>
+      <button class="btn" id="applyFilters">Show games</button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="games.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

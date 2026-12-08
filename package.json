@@ -1,0 +1,9 @@
+{
+  "name": "retroswipe",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:db": "node --env-file-if-exists=.env scripts/build-db.mjs --report",
+    "serve": "python3 -m http.server 8642"
+  }
+}

@@ -150,16 +150,24 @@
   // Links from the data file are community-sourced: only plain https:// links are used.
   const safeUrl = (u) => (typeof u === "string" && /^https:\/\/[^\s"'<>]+$/.test(u) ? u : null);
 
+  // The 11-character YouTube id from any watch / youtu.be / embed / shorts link, or null.
+  const youtubeId = (u) => {
+    const m = safeUrl(u)?.match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})(?![\w-])/);
+    return m ? m[1] : null;
+  };
+
   function links(g) {
     const q = encodeURIComponent(g.title);
     const c = encodeURIComponent(CONSOLES[g.console].name);
-    // Direct Wikipedia article / gameplay video when LaunchBox has one, otherwise a search.
+    // Direct Wikipedia article when LaunchBox has one, otherwise a search.
     const wiki = safeUrl(g.wiki) || `https://en.wikipedia.org/w/index.php?search=${q}+${encodeURIComponent(g.year + " video game")}`;
-    const video = safeUrl(g.video) || `https://www.youtube.com/results?search_query=${q}+${c}+gameplay`;
     const lb = safeUrl(g.lb);
     return [
       ["Wikipedia", wiki, ICONS.wiki],
-      ["Gameplay", video, ICONS.play],
+      // With a known video, "Gameplay" plays it inside the card (null href = in-page button).
+      youtubeId(g.video)
+        ? ["Gameplay", null, ICONS.play]
+        : ["Gameplay", `https://www.youtube.com/results?search_query=${q}+${c}+gameplay`, ICONS.play],
       ...(lb ? [["LaunchBox", lb, ICONS.db]] : [["MobyGames", `https://www.mobygames.com/search/?q=${q}`, ICONS.db]]),
       ["HowLongToBeat", `https://howlongtobeat.com/?q=${q}`, ICONS.clock],
     ];
@@ -167,6 +175,7 @@
 
   function render(g) {
     const con = CONSOLES[g.console];
+    const vid = youtubeId(g.video);
     const pct = (g.rating / 10) * 100;
     els.card.innerHTML = `
       <span class="stamp stamp-next">NEXT</span>
@@ -178,6 +187,7 @@
         <div class="shot-tabs" role="group" aria-label="Screenshot type">
           <button type="button" data-shot="Named_Snaps" aria-pressed="true">Gameplay</button>
           <button type="button" data-shot="Named_Titles" aria-pressed="false">Title</button>
+          ${vid ? `<button type="button" data-shot="video" aria-pressed="false">▶ Video</button>` : ""}
         </div>
       </div>
       <div class="card-body">
@@ -198,22 +208,49 @@
           <dt>Platform</dt><dd>${esc(con.name)} · ${esc(con.maker)}</dd>
         </dl>
         <div class="links">
-          ${links(g).map(([label, href, icon]) => `<a href="${esc(href)}" target="_blank" rel="noopener">${icon}${label}</a>`).join("")}
+          ${links(g).map(([label, href, icon]) => href
+            ? `<a href="${esc(href)}" target="_blank" rel="noopener">${icon}${label}</a>`
+            : `<button type="button" data-play-video>${icon}${label}</button>`).join("")}
         </div>
       </div>`;
 
     loadShot(g, "Named_Snaps");
-    els.card.querySelectorAll("[data-shot]").forEach((b) =>
-      b.addEventListener("click", () => {
-        els.card.querySelectorAll("[data-shot]").forEach((x) => x.setAttribute("aria-pressed", x === b));
-        loadShot(g, b.dataset.shot);
-      })
-    );
+    const tabs = [...els.card.querySelectorAll("[data-shot]")];
+    const select = (b) => {
+      tabs.forEach((x) => x.setAttribute("aria-pressed", x === b));
+      if (b.dataset.shot === "video") showVideo(g, vid);
+      else { hideVideo(); loadShot(g, b.dataset.shot); }
+    };
+    tabs.forEach((b) => b.addEventListener("click", () => select(b)));
+    els.card.querySelector("[data-play-video]")?.addEventListener("click", () => {
+      select(tabs.find((t) => t.dataset.shot === "video"));
+      els.card.querySelector(".shot").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
 
     els.prev.disabled = histIndex <= 0;
     try { window.history.replaceState(null, "", `#${g.id}`); } catch (_) {}
     document.title = `${g.title} · RetroSwipe`;
     preloadNext();
+  }
+
+  // Gameplay video, played inside the screenshot area. Swiping to another game removes it
+  // (and so stops it), because the whole card is re-rendered.
+  function showVideo(g, vid) {
+    const shot = els.card.querySelector(".shot");
+    hideVideo();
+    const f = document.createElement("iframe");
+    f.src = `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&playsinline=1&rel=0`;
+    f.title = `${g.title} gameplay video`;
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
+    f.referrerPolicy = "strict-origin-when-cross-origin";
+    shot.appendChild(f);
+    shot.classList.add("video-on");
+  }
+  function hideVideo() {
+    const shot = els.card.querySelector(".shot");
+    shot.querySelector("iframe")?.remove();
+    shot.classList.remove("video-on");
   }
 
   function loadShot(g, type) {

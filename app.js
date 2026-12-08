@@ -9,7 +9,7 @@
     const res = await fetch("data/games.json", { cache: "no-cache" });
     if (res.ok) {
       const db = await res.json();
-      if (db.games?.length) { GAMES = db.games.filter((g) => CONSOLES[g.console]); dataSource = "igdb"; }
+      if (db.games?.length) { GAMES = db.games.filter((g) => CONSOLES[g.console]); dataSource = "launchbox"; }
     }
   } catch (_) { /* no generated data (or opened from file://) */ }
   const THUMBS = "https://raw.githubusercontent.com/libretro-thumbnails";
@@ -147,15 +147,21 @@
     clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   };
 
+  // Links from the data file are community-sourced: only plain https:// links are used.
+  const safeUrl = (u) => (typeof u === "string" && /^https:\/\/[^\s"'<>]+$/.test(u) ? u : null);
+
   function links(g) {
     const q = encodeURIComponent(g.title);
     const c = encodeURIComponent(CONSOLES[g.console].name);
+    // Direct Wikipedia article / gameplay video when LaunchBox has one, otherwise a search.
+    const wiki = safeUrl(g.wiki) || `https://en.wikipedia.org/w/index.php?search=${q}+${encodeURIComponent(g.year + " video game")}`;
+    const video = safeUrl(g.video) || `https://www.youtube.com/results?search_query=${q}+${c}+gameplay`;
+    const lb = safeUrl(g.lb);
     return [
-      ["Wikipedia", `https://en.wikipedia.org/w/index.php?search=${q}+${encodeURIComponent(g.year + " video game")}`, ICONS.wiki],
-      ["Gameplay", `https://www.youtube.com/results?search_query=${q}+${c}+gameplay`, ICONS.play],
-      ["MobyGames", `https://www.mobygames.com/search/?q=${q}`, ICONS.db],
+      ["Wikipedia", wiki, ICONS.wiki],
+      ["Gameplay", video, ICONS.play],
+      ...(lb ? [["LaunchBox", lb, ICONS.db]] : [["MobyGames", `https://www.mobygames.com/search/?q=${q}`, ICONS.db]]),
       ["HowLongToBeat", `https://howlongtobeat.com/?q=${q}`, ICONS.clock],
-      ...(g.igdb ? [["IGDB", g.igdb, ICONS.db]] : []),
     ];
   }
 
@@ -192,7 +198,7 @@
           <dt>Platform</dt><dd>${esc(con.name)} · ${esc(con.maker)}</dd>
         </dl>
         <div class="links">
-          ${links(g).map(([label, href, icon]) => `<a href="${href}" target="_blank" rel="noopener">${icon}${label}</a>`).join("")}
+          ${links(g).map(([label, href, icon]) => `<a href="${esc(href)}" target="_blank" rel="noopener">${icon}${label}</a>`).join("")}
         </div>
       </div>`;
 
@@ -474,8 +480,8 @@
     toastTimer = setTimeout(() => (els.toast.hidden = true), 1800);
   }
 
-  document.getElementById("credits").innerHTML = dataSource === "igdb"
-    ? 'Game data and ratings from <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB.com</a> · Screenshots from <a href="https://github.com/libretro-thumbnails" target="_blank" rel="noopener">libretro-thumbnails</a>'
+  document.getElementById("credits").innerHTML = dataSource === "launchbox"
+    ? 'Game data and ratings from the <a href="https://gamesdb.launchbox-app.com" target="_blank" rel="noopener">LaunchBox Games Database</a> · Screenshots from <a href="https://github.com/libretro-thumbnails" target="_blank" rel="noopener">libretro-thumbnails</a>'
     : 'Screenshots from <a href="https://github.com/libretro-thumbnails" target="_blank" rel="noopener">libretro-thumbnails</a> · Ratings are curated estimates';
 
   // ---------- boot ----------

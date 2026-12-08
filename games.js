@@ -1,18 +1,19 @@
 // RetroSwipe game catalogue.
 // snap: exact file name (without .png) in the libretro-thumbnails repo for that console.
-// rating: curated score out of 10, based on general critical reception.
+// rating: curated score out of 10 (replaced by LaunchBox's community rating when the build finds the game).
+// launchbox: the platform name used in the LaunchBox Games Database.
 window.CONSOLES = {
-  nes:   { name: "NES",            maker: "Nintendo", repo: "Nintendo_-_Nintendo_Entertainment_System", igdb: 18 },
-  snes:  { name: "Super Nintendo", maker: "Nintendo", repo: "Nintendo_-_Super_Nintendo_Entertainment_System", igdb: 19 },
-  n64:   { name: "Nintendo 64",    maker: "Nintendo", repo: "Nintendo_-_Nintendo_64", igdb: 4 },
-  gb:    { name: "Game Boy",       maker: "Nintendo", repo: "Nintendo_-_Game_Boy", igdb: 33 },
-  gbc:   { name: "Game Boy Color", maker: "Nintendo", repo: "Nintendo_-_Game_Boy_Color", igdb: 22 },
-  gba:   { name: "Game Boy Advance", maker: "Nintendo", repo: "Nintendo_-_Game_Boy_Advance", igdb: 24 },
-  sms:   { name: "Master System",  maker: "Sega",     repo: "Sega_-_Master_System_-_Mark_III", igdb: 64 },
-  md:    { name: "Mega Drive / Genesis", maker: "Sega", repo: "Sega_-_Mega_Drive_-_Genesis", igdb: 29 },
-  ps1:   { name: "PlayStation",    maker: "Sony",     repo: "Sony_-_PlayStation", igdb: 7 },
-  a2600: { name: "Atari 2600",     maker: "Atari",    repo: "Atari_-_2600", igdb: 59 },
-  pce:   { name: "TurboGrafx-16",  maker: "NEC",      repo: "NEC_-_PC_Engine_-_TurboGrafx_16", igdb: 86 },
+  nes:   { name: "NES",            maker: "Nintendo", repo: "Nintendo_-_Nintendo_Entertainment_System", launchbox: "Nintendo Entertainment System" },
+  snes:  { name: "Super Nintendo", maker: "Nintendo", repo: "Nintendo_-_Super_Nintendo_Entertainment_System", launchbox: "Super Nintendo Entertainment System" },
+  n64:   { name: "Nintendo 64",    maker: "Nintendo", repo: "Nintendo_-_Nintendo_64", launchbox: "Nintendo 64" },
+  gb:    { name: "Game Boy",       maker: "Nintendo", repo: "Nintendo_-_Game_Boy", launchbox: "Nintendo Game Boy" },
+  gbc:   { name: "Game Boy Color", maker: "Nintendo", repo: "Nintendo_-_Game_Boy_Color", launchbox: "Nintendo Game Boy Color" },
+  gba:   { name: "Game Boy Advance", maker: "Nintendo", repo: "Nintendo_-_Game_Boy_Advance", launchbox: "Nintendo Game Boy Advance" },
+  sms:   { name: "Master System",  maker: "Sega",     repo: "Sega_-_Master_System_-_Mark_III", launchbox: "Sega Master System" },
+  md:    { name: "Mega Drive / Genesis", maker: "Sega", repo: "Sega_-_Mega_Drive_-_Genesis", launchbox: "Sega Genesis" },
+  ps1:   { name: "PlayStation",    maker: "Sony",     repo: "Sony_-_PlayStation", launchbox: "Sony Playstation" },
+  a2600: { name: "Atari 2600",     maker: "Atari",    repo: "Atari_-_2600", launchbox: "Atari 2600" },
+  pce:   { name: "TurboGrafx-16",  maker: "NEC",      repo: "NEC_-_PC_Engine_-_TurboGrafx_16", launchbox: "NEC TurboGrafx-16" },
 };
 
 window.GAMES = [

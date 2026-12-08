@@ -108,7 +108,8 @@
 
   const current = () => (histIndex >= 0 ? trail[histIndex] : null);
 
-  function showNext(direction = "left") {
+  // Swipe right / next button: a new game (or forward again after going back).
+  function showNext(direction = "right") {
     // Moving forward through history if the user went back earlier.
     if (histIndex < trail.length - 1) {
       histIndex++;
@@ -122,10 +123,12 @@
     transition(direction);
   }
 
-  function showPrev() {
-    if (histIndex <= 0) return;
+  // Swipe left / back button: the previous game in this session.
+  function showPrev(direction = "left") {
+    if (histIndex <= 0) { toast("This is the first game"); return false; }
     histIndex--;
-    transition("right");
+    transition(direction);
+    return true;
   }
 
   // ---------- rendering ----------
@@ -161,7 +164,7 @@
     const pct = (g.rating / 10) * 100;
     els.card.innerHTML = `
       <span class="stamp stamp-next">NEXT</span>
-      <span class="stamp stamp-skip">NEXT</span>
+      <span class="stamp stamp-back">BACK</span>
       <div class="shot">
         <div class="shot-placeholder">LOADING…</div>
         <img alt="Screenshot of ${esc(g.title)}" draggable="false">
@@ -300,14 +303,17 @@
         decided = true;
         horizontal = Math.abs(mx) > Math.abs(my);
         if (!horizontal) { active = false; return; }   // let the page scroll
-        card.setPointerCapture(pid);
+        try { card.setPointerCapture(pid); } catch (_) { /* pointer already released/cancelled */ }
         card.classList.add("dragging");
       }
       dx = mx;
-      card.style.transform = `translateX(${dx}px) rotate(${dx / 22}deg)`;
+      // Dragging left with nothing to go back to: the card resists instead of following.
+      const canBack = histIndex > 0;
+      const shown = dx < 0 && !canBack ? dx * 0.25 : dx;
+      card.style.transform = `translateX(${shown}px) rotate(${shown / 22}deg)`;
       const p = Math.min(Math.abs(dx) / 110, 1);
-      card.querySelector(dx < 0 ? ".stamp-next" : ".stamp-skip").style.opacity = p;
-      card.querySelector(dx < 0 ? ".stamp-skip" : ".stamp-next").style.opacity = 0;
+      card.querySelector(".stamp-next").style.opacity = dx > 0 ? p : 0;
+      card.querySelector(".stamp-back").style.opacity = dx < 0 && canBack ? p : 0;
     });
 
     const end = () => {
@@ -317,10 +323,9 @@
       card.querySelectorAll(".stamp").forEach((s) => (s.style.opacity = 0));
       if (!horizontal) return;
       const threshold = Math.min(110, card.offsetWidth * 0.25);
-      if (Math.abs(dx) > threshold) {
-        // Both directions deal a new random game; the card flies the way you threw it.
-        showNext(dx < 0 ? "left" : "right");
-      } else {
+      // Right = new game, left = previous game. The card flies the way you threw it.
+      const went = Math.abs(dx) > threshold && (dx > 0 ? (showNext("right"), true) : showPrev("left"));
+      if (!went) {
         card.classList.add("settle");
         card.style.transform = "";
         setTimeout(() => card.classList.remove("settle"), 300);
@@ -439,8 +444,8 @@
   });
 
   // ---------- controls ----------
-  els.next.addEventListener("click", () => !animating && showNext("left"));
-  els.prev.addEventListener("click", () => !animating && showPrev());
+  els.next.addEventListener("click", () => !animating && showNext("right"));
+  els.prev.addEventListener("click", () => !animating && showPrev("left"));
   els.share.addEventListener("click", async () => {
     const url = location.href;
     try {
@@ -457,9 +462,8 @@
     if (!els.drawer.hidden) { if (e.key === "Escape") closeDrawer(); return; }
     if (e.target.closest("input, textarea")) return;
     if (animating || !pool.length) return;
-    if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); showNext("left"); }
-    else if (e.key === "ArrowLeft") { e.preventDefault(); showNext("right"); }
-    else if (e.key === "Backspace") { e.preventDefault(); showPrev(); }
+    if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); showNext("right"); }
+    else if (e.key === "ArrowLeft" || e.key === "Backspace") { e.preventDefault(); showPrev("left"); }
   });
 
   let toastTimer;

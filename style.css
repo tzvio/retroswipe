@@ -16,6 +16,9 @@
 }
 
 * { box-sizing: border-box; }
+/* A dragged/thrown card must never widen the page: on phones, overflow on <body> alone
+   still lets the browser zoom the layout out, which shifts everything (incl. the fixed bar). */
+html, body { overflow-x: clip; }
 [hidden] { display: none !important; }
 html, body { margin: 0; }
 body {
@@ -27,7 +30,6 @@ body {
   color: var(--text);
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
 }
 /* faint CRT scanlines over the whole page */
 body::after {
@@ -128,8 +130,8 @@ kbd {
   opacity: 0; pointer-events: none;
   background: #14101fcc;
 }
-.stamp-next { right: 16px; color: var(--accent-2); transform: rotate(10deg); }
-.stamp-skip { left: 16px; color: var(--accent); transform: rotate(-10deg); }
+.stamp-next { left: 16px; color: var(--accent-2); transform: rotate(-10deg); }
+.stamp-back { right: 16px; color: var(--accent); transform: rotate(10deg); }
 
 /* screenshot */
 .shot {
@@ -363,7 +365,7 @@ input[type=range]::-moz-range-thumb {
 
 /* ---------- phones: keep the controls in reach ---------- */
 @media (max-width: 859px) {
-  .stage { padding-bottom: calc(110px + var(--safe-b)); }
+  .stage { padding-bottom: calc(110px + var(--safe-b)); overflow-x: clip; }
   .controls {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
     margin: 0;
